@@ -360,7 +360,12 @@ function App() {
               {r.captured ? "拍攝" : "紀錄"} · {day(r)}
             </small>
             <small>
-              {r.point?.label || (r.point ? "已定位" : "未設定位置")}
+              {r.point?.label ||
+                (r.point
+                  ? "已定位"
+                  : r.placeName
+                    ? r.placeName + "（僅地名）"
+                    : "未設定位置")}
             </small>
             {r.note && <p>{r.note}</p>}
             <span>查看與編輯 →</span>
@@ -643,11 +648,18 @@ function App() {
                     <Coordinates
                       key={draft.id}
                       initial={draft.point}
-                      update={(point) => D({ ...draft, point })}
+                      placeName={draft.placeName}
+                      update={(point, placeName) =>
+                        D({ ...draft, point, placeName })
+                      }
                     />
                     <div className="row">
                       <button className="cta">
-                        {draft.point ? "確認位置並儲存" : "不含位置儲存"}
+                        {draft.point
+                          ? "確認位置並儲存"
+                          : draft.placeName
+                            ? "僅儲存地名"
+                            : "不含位置儲存"}
                       </button>
                       <button
                         type="button"
@@ -763,8 +775,10 @@ function App() {
               <div className="panel pad">
                 <h2>地域趨勢</h2>
                 <p>
-                  已定位 {local.located.length} 筆 · 未設定{" "}
-                  {filtered.length - local.located.length} 筆
+                  已定位 {local.located.length} 筆 · 僅地名{" "}
+                  {filtered.filter((r) => !r.point && r.placeName).length} 筆 ·
+                  未設定{" "}
+                  {filtered.filter((r) => !r.point && !r.placeName).length} 筆
                 </p>
                 {!local.located.length && (
                   <p>從下方收藏點選「查看與編輯」即可新增位置。</p>
@@ -827,8 +841,10 @@ function App() {
             </p>
             <p>
               地圖使用 OpenStreetMap，載入圖磚會透露 IP
-              與查看區域，不會要求現在位置。網站載入需連網。犬種卡參照 FCI
-              標準，體型為本站概略分類。犬種卡使用 AI
+              與查看區域，不會要求現在位置。主動搜尋地點會將地名送到
+              Photon（OpenStreetMap 資料），不會附上照片或
+              EXIF。僅輸入地名並儲存時，地名留在本機。網站載入需連網。犬種卡參照
+              FCI 標準，體型為本站概略分類。犬種卡使用 AI
               生成的手繪風插畫，僅供示意，請勿作為判斷犬種的依據。
             </p>
           </article>

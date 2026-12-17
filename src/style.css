@@ -577,6 +577,44 @@ article {
   overflow: hidden;
   white-space: nowrap;
 }
+.place-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+.place-entry .cta {
+  padding: 10px 14px;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.place-results .line {
+  margin: 6px 0;
+  font-size: 14px;
+}
+.place-results .line button {
+  flex: none;
+}
+.place-results > button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.place-results > button:hover,
+.place-results > button:focus-visible {
+  background: #eff5ea;
+}
+.place-results small {
+  font-size: 13px;
+  margin: 0;
+}
+.place-note {
+  font-size: 14px;
+  margin: 12px 0;
+}
 .map {
   height: 440px;
   border-radius: 15px;

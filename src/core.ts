@@ -14,6 +14,7 @@ export type RecordItem = {
   captured: string;
   note: string;
   point?: Point;
+  placeName?: string;
   boxes: Box[];
 };
 export const empty = (): Box => ({ raw: "", breed: "", score: 0, rect: [] });

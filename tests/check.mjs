@@ -30,6 +30,60 @@ try {
       ),
       "overflow " + (await p.locator("h1").first().innerText()),
     );
+  async function wheelZoom() {
+    const map = p.locator(".map");
+    await map.scrollIntoViewIfNeeded();
+    const zoom = () =>
+      map
+        .locator("img.leaflet-tile")
+        .evaluateAll((imgs) =>
+          Math.max(
+            ...imgs.map((img) =>
+              Number(new URL(img.src).pathname.split("/")[1]),
+            ),
+          ),
+        );
+    await map
+      .locator("img.leaflet-tile")
+      .first()
+      .waitFor({ state: "attached" });
+    const before = await zoom();
+    await map.hover();
+    await p.mouse.wheel(0, -120);
+    await p.waitForFunction(
+      (z) =>
+        Array.from(document.querySelectorAll(".map img.leaflet-tile")).some(
+          (img) => Number(new URL(img.src).pathname.split("/")[1]) > z,
+        ),
+      before,
+    );
+  }
+  let requests = 0;
+  await p.route("https://photon.komoot.io/**", async (route) => {
+    requests++;
+    const query = new URL(route.request().url()).searchParams.get("q");
+    if (query !== "大安森林公園") return route.fulfill({ status: 503 });
+    if (process.env.LIVE_PLACES) return route.continue();
+    const place = (type, lat) => ({
+      geometry: { coordinates: [121.535, lat] },
+      properties: {
+        name: query,
+        osm_value: type,
+        city: "臺北市",
+        district: "大安區",
+      },
+    });
+    return route.fulfill({
+      json: {
+        features: [
+          place("station", 25.034),
+          place("park", 25.029),
+          place("park", 25.029),
+          place("park", 91),
+        ],
+      },
+    });
+  });
   await p.goto(process.argv[2] || "http://127.0.0.1:4173/");
   await visible("開始辨識");
   assert.equal(await p.locator(".hero").getByText("黃金獵犬").count(), 0);
@@ -74,6 +128,23 @@ try {
     buffer: Buffer.from(blank.split(",")[1], "base64"),
   });
   await visible("沒有可用的犬種預測");
+  await width();
+  const place = p.getByLabel("拍攝地名");
+  await place.fill("大安森林公園");
+  assert.equal(requests, 0);
+  await place.press("Enter");
+  const park = p
+    .locator(".place-results>button")
+    .filter({ hasText: "公園 ｜" });
+  await park.first().waitFor();
+  if (!process.env.LIVE_PLACES)
+    assert.equal(await p.locator(".place-results>button").count(), 2);
+  await park.first().click();
+  assert.equal(await place.inputValue(), "大安森林公園");
+  assert.ok(
+    Math.abs(Number(await p.getByLabel("緯度").inputValue()) - 25.029) < 0.005,
+  );
+  await wheelZoom();
   await p.locator("form .map").click({ position: { x: 150, y: 115 } });
   await visible("手動設定位置");
   await click("移除位置");
@@ -162,8 +233,10 @@ try {
   await visible("圖鑑進度 · 2%");
   await click("探索地圖");
   await visible("已定位 1 筆");
+  await wheelZoom();
   await p.locator(".pin").click();
   await p.locator(".leaflet-popup button").click();
+  await click("進階設定 · 經緯度");
   await lat.fill("24");
   await lng.fill("120");
   await click("確認位置並儲存");
@@ -179,6 +252,30 @@ try {
   await click("清除篩選");
   await visible("已定位 1 筆");
   await click("查看與編輯 →");
+  await click("移除位置");
+  await place.fill("散步小徑");
+  await click("搜尋");
+  await visible("搜尋暫時無法使用");
+  await click("僅儲存地名");
+  await visible("散步小徑（僅地名）");
+  await p.reload();
+  await click("探索地圖");
+  await visible("僅地名 1 筆");
+  assert.equal(await p.locator(".pin").count(), 0);
+  await click("查看與編輯 →");
+  assert.equal(await place.inputValue(), "散步小徑");
+  await place.fill("大安森林公園");
+  await click("搜尋");
+  await park.first().click();
+  await click("確認位置並儲存");
+  await visible("已儲存至我的圖鑑");
+  await click("探索地圖");
+  await visible("已定位 1 筆");
+  await p.locator(".pin").click();
+  await p
+    .locator(".leaflet-popup button")
+    .filter({ hasText: "大安森林公園" })
+    .click();
   await click("移除位置");
   await click("不含位置儲存");
   await visible("已儲存至我的圖鑑");
