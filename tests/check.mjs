@@ -62,6 +62,34 @@ try {
   await p.route("https://photon.komoot.io/**", async (route) => {
     requests++;
     const query = new URL(route.request().url()).searchParams.get("q");
+    if (query === "臺北市 信義區 市府路 1" && process.env.LIVE_PLACES)
+      return route.continue();
+    if (
+      query === "臺北市 信義區 市府路 1" ||
+      query === "臺北市 大安區 羅斯福路四段 1" ||
+      query === "新北市 板橋區 文化路一段15巷3弄 6-2"
+    ) {
+      const [city, district, street, housenumber] = query.split(" ");
+      const house = (number, area = district) => ({
+        geometry: { coordinates: [121.56, 25.03] },
+        properties: {
+          city,
+          district: area,
+          street,
+          housenumber: number,
+          name: "公開地標",
+        },
+      });
+      return route.fulfill({
+        json: {
+          features: [
+            house("19"),
+            house(housenumber, "其他區"),
+            house(housenumber),
+          ],
+        },
+      });
+    }
     if (query !== "大安森林公園") return route.fulfill({ status: 503 });
     if (process.env.LIVE_PLACES) return route.continue();
     const place = (type, lat) => ({
@@ -149,6 +177,22 @@ try {
   await visible("手動設定位置");
   await click("移除位置");
   await visible("尚未設定拍攝位置");
+  for (const [input, expected] of [
+    ["台北市大安區羅斯福路4段１號", "臺北市大安區羅斯福路四段1號"],
+    [
+      "新北市板橋區文化路一段15巷3弄6之2號",
+      "新北市板橋區文化路一段15巷3弄6-2號",
+    ],
+  ]) {
+    await place.fill(input);
+    await place.press("Enter");
+    await p
+      .locator(".place-results>button")
+      .filter({ hasText: expected })
+      .click();
+    assert.equal(await place.inputValue(), expected);
+    await click("移除位置");
+  }
   const sample = process.env.PAWQUEST_SAMPLE || ".test-assets/sample.png";
   const hasSample = existsSync(sample);
   const jpg = await p.evaluate(
@@ -264,18 +308,23 @@ try {
   assert.equal(await p.locator(".pin").count(), 0);
   await click("查看與編輯 →");
   assert.equal(await place.inputValue(), "散步小徑");
-  await place.fill("大安森林公園");
+  await place.fill("台北市信義區市府路１號");
   await click("搜尋");
-  await park.first().click();
+  const address = "臺北市信義區市府路1號";
+  await p
+    .locator(".place-results>button")
+    .filter({ hasText: address })
+    .first()
+    .click();
+  assert.equal(await place.inputValue(), address);
+  await width();
   await click("確認位置並儲存");
   await visible("已儲存至我的圖鑑");
   await click("探索地圖");
   await visible("已定位 1 筆");
   await p.locator(".pin").click();
-  await p
-    .locator(".leaflet-popup button")
-    .filter({ hasText: "大安森林公園" })
-    .click();
+  await p.locator(".leaflet-popup button").filter({ hasText: address }).click();
+  assert.equal(await place.inputValue(), address);
   await click("移除位置");
   await click("不含位置儲存");
   await visible("已儲存至我的圖鑑");

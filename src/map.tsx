@@ -126,13 +126,42 @@ const types: Record<string, string> = {
   museum: "博物館",
 };
 const cache = new Map<string, Place[]>();
+const canonical = (s: string) =>
+  s.normalize("NFKC").replace(/\s/g, "").replaceAll("台", "臺");
+function streetName(s: string) {
+  const digits = "零一二三四五六七八九十";
+  return canonical(s).replace(
+    /([1-9]|10)段/g,
+    (_, n) => digits[Number(n)] + "段",
+  );
+}
+function addressParts(input: string) {
+  const text = canonical(input).replace(/^(?:\d{3,6})?(?:臺灣)?/, "");
+  // Keep lanes and alleys with the road, and drop floor/unit details from the request.
+  const parts = text.match(
+    /^(?:(.{2}?[縣市]))?(?:([^路街巷弄段]{1,4}?[鄉鎮市區]))?(.+?(?:路|街|大道)(?:[一二三四五六七八九十\d]+段)?(?:[\d一二三四五六七八九十之-]+巷)?(?:\d+弄)?)(?:(\d+(?:[-之]\d+)?)(?:號(?:之(\d+))?)?(?:地下)?(?:\d+樓.*)?)?$/,
+  );
+  if (!parts) return;
+  const [, city = "", district = "", road, no = "", suffix] = parts;
+  const number = no.replace("之", "-") + (suffix ? "-" + suffix : "");
+  const street = streetName(road);
+  return {
+    city,
+    district,
+    street,
+    number,
+    q: [city, district, street, number].filter(Boolean).join(" "),
+  };
+}
 async function findPlaces(query: string, signal: AbortSignal) {
-  const saved = cache.get(query);
+  const address = addressParts(query);
+  const q = address?.q ?? query;
+  const saved = cache.get(q);
   if (saved) return saved;
   const url = new URL("https://photon.komoot.io/api/");
   // Fixed Taiwan bias. Never transmit the photograph's actual coordinates.
   url.search = new URLSearchParams({
-    q: query,
+    q,
     limit: "10",
     lat: "23.7",
     lon: "121",
@@ -151,24 +180,52 @@ async function findPlaces(query: string, signal: AbortSignal) {
     const p = f.properties;
     const [lng, lat] = f.geometry?.coordinates ?? [];
     if (!p || !valid(lat, lng)) continue;
-    const label =
-      p.name || [p.street, p.housenumber].filter(Boolean).join("") || p.city;
+    const street = p.street || (p.osm_key === "highway" ? p.name : "");
+    const number = String(p.housenumber ?? "")
+      .normalize("NFKC")
+      .replace(/號?之/g, "-")
+      .replace(/號$/, "");
+    const region = [
+      ...new Set([p.state, p.city, p.district].filter(Boolean)),
+    ].join("");
+    const fullAddress = region + (street || "") + (number ? number + "號" : "");
+    if (address) {
+      if (!street || streetName(street) !== address.street) continue;
+      if (address.number && address.number !== number) continue;
+      if (
+        !canonical(region).includes(address.city) ||
+        !canonical(region).includes(address.district)
+      )
+        continue;
+    }
+    const label = address
+      ? fullAddress
+      : p.name || (street && fullAddress) || p.city;
     if (typeof label !== "string" || !label.trim()) continue;
     const area = [
       ...new Set(
-        [p.country, p.state, p.city, p.district, p.locality, p.street].filter(
-          (v) => v && v !== label,
-        ),
+        [
+          p.country,
+          p.state,
+          p.city,
+          p.district,
+          p.locality,
+          street ? street + (number ? number + "號" : "") : "",
+        ].filter((v) => v && v !== label),
       ),
     ].join(" · ");
-    const info = [types[p.osm_value], area].filter(Boolean).join(" ｜ ");
+    const info = address
+      ? [p.name !== street ? p.name : "", p.locality]
+          .filter(Boolean)
+          .join(" · ")
+      : [types[p.osm_value], area].filter(Boolean).join(" ｜ ");
     const key = [label, lat.toFixed(4), lng.toFixed(4)].join("/");
     if (!unique.has(key))
       unique.set(key, { label: label.slice(0, 100), lat, lng, area: info });
   }
   const list = [...unique.values()].slice(0, 6);
   if (cache.size >= 30) cache.delete(cache.keys().next().value!);
-  cache.set(query, list);
+  cache.set(q, list);
   return list;
 }
 export function Coordinates({
@@ -212,7 +269,9 @@ export function Coordinates({
       setMessage(
         list.length
           ? "請選擇拍攝地點"
-          : "找不到相符地點，請加上縣市或在地圖上點選。",
+          : addressParts(query)
+            ? "找不到相符地址，請確認路段及門牌，或在地圖上點選。"
+            : "找不到相符地點，請加上縣市或在地圖上點選。",
       );
     } catch {
       if (request.current === controller)
@@ -245,14 +304,14 @@ export function Coordinates({
           移除位置
         </button>
       </div>
-      <label htmlFor="place">拍攝地名</label>
+      <label htmlFor="place">拍攝地名或地址</label>
       <div className="place-entry">
         <input
           id="place"
           type="search"
           maxLength={100}
           autoComplete="off"
-          placeholder="例如：大安森林公園"
+          placeholder="地名或完整地址"
           value={label}
           onChange={(e) => change(lat, lng, e.target.value, source)}
           onKeyDown={(e) => {
@@ -272,7 +331,10 @@ export function Coordinates({
           {loading ? "搜尋中" : "搜尋"}
         </button>
       </div>
-      <small>按搜尋或 Enter 才會將地名傳給 Photon，請勿輸入私人資訊。</small>
+      <small>
+        例如「大安森林公園」或「台北市信義區市府路1號」。按搜尋或 Enter
+        才會將查詢送至 Photon，請勿輸入私人住址。
+      </small>
       <div aria-live="polite" className="place-results">
         {message && (
           <div className="line">
