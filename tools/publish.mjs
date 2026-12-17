@@ -54,6 +54,7 @@ for (const f of [
   "src/portraits-trial.png",
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => "src/portraits-" + n + ".png"),
   "src/app.tsx",
+  "src/Account.tsx",
   "src/names.json",
   "src/core.ts",
   "src/map.tsx",

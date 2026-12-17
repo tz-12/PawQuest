@@ -106,6 +106,35 @@ nav .active {
   background: #e6f1e6;
   color: #174f3b;
 }
+.account-button {
+  padding: 8px 12px;
+  border-radius: 22px;
+  color: var(--green);
+  background: #eff5ea;
+  gap: 5px;
+}
+.account-button span {
+  max-width: min(8vw, 90px);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+dialog.account-panel {
+  width: min(94vw, 430px);
+  overflow-wrap: anywhere;
+}
+.account-panel label,
+.account-panel small {
+  display: block;
+  margin-top: 14px;
+}
+.account-panel form button {
+  width: 100%;
+  margin-top: 12px;
+}
+.account-panel small {
+  line-height: 1.65;
+}
 header .wrap > button:last-child {
   border: 1px solid var(--line);
   border-radius: 50%;
@@ -720,6 +749,12 @@ form .map {
 [role="alert"] {
   color: #ad3d1e;
 }
+.icon-picker [role="status"] {
+  background: transparent;
+  color: var(--green);
+  padding: 0;
+  margin: 0;
+}
 [role="status"],
 [role="alert"] {
   background: #fff1d8;
@@ -734,7 +769,7 @@ form section {
 form select {
   width: 60%;
 }
-@media (max-width: 1040px) {
+@media (max-width: 1160px) {
   nav button {
     padding: 8px;
     font-size: 14px;
@@ -752,7 +787,16 @@ form select {
     gap: 14px;
   }
 }
-@media (max-width: 800px) {
+@media (max-width: 920px) {
+  .account-button {
+    margin-left: auto;
+    margin-right: 8px;
+    font-size: 14px;
+    padding: 9px;
+  }
+  .account-button span {
+    max-width: 16vw;
+  }
   nav {
     position: fixed;
     bottom: 0;

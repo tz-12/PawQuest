@@ -1,5 +1,6 @@
 import names from "./names.json";
 import { openDB } from "idb";
+import { encrypt, decrypt, type Account } from "./Account";
 export type Point = {
   lat: number;
   lng: number;
@@ -18,8 +19,8 @@ export type RecordItem = {
   boxes: Box[];
 };
 export const empty = (): Box => ({ raw: "", breed: "", score: 0, rect: [] });
-export const database = () =>
-  openDB("pawquest-observations", 2, {
+export const database = (account?: Account) =>
+  openDB(account ? "pawquest-user-" + account.id : "pawquest-observations", 2, {
     upgrade(db, oldVersion) {
       if (oldVersion < 1) db.createObjectStore("photos", { keyPath: "id" });
       if (oldVersion < 2) db.createObjectStore("icons", { keyPath: "breed" });
@@ -29,14 +30,29 @@ export type IconChoice = { breed: string; photoId: string };
 export const containsBreed = (r: RecordItem, breed: string) =>
   r.boxes.some((box) => box.breed === breed);
 
-export async function setIcon(breed: string, photoId?: string) {
-  const db = await database();
+export async function setIcon(
+  account: Account | undefined,
+  breed: string,
+  photoId?: string,
+) {
+  const db = await database(account);
   try {
+    // Web Crypto must finish before opening the write transaction.
+    const snapshot =
+      account && photoId ? await db.get("photos", photoId) : undefined;
+    const decoded =
+      snapshot && account
+        ? await decrypt(account, snapshot.id, snapshot)
+        : undefined;
     const tx = db.transaction(["photos", "icons"], "readwrite");
     const icons = tx.objectStore("icons");
     if (photoId) {
       const photo = await tx.objectStore("photos").get(photoId);
-      if (!photo || !containsBreed(photo, breed))
+      if (
+        !photo ||
+        (account && (!decoded || photo.revision !== snapshot.revision)) ||
+        !containsBreed(decoded ?? photo, breed)
+      )
         throw Error("Photo unavailable");
       await icons.put({ breed, photoId });
     } else await icons.delete(breed);
@@ -46,8 +62,20 @@ export async function setIcon(breed: string, photoId?: string) {
   }
 }
 
-export async function savePhoto(photo: RecordItem, remove: boolean) {
-  const db = await database();
+export async function savePhoto(
+  account: Account | undefined,
+  photo: RecordItem,
+  remove: boolean,
+) {
+  const stored =
+    account && !remove
+      ? {
+          id: photo.id,
+          revision: crypto.randomUUID(),
+          ...(await encrypt(account, photo.id, photo)),
+        }
+      : photo;
+  const db = await database(account);
   try {
     const tx = db.transaction(["photos", "icons"], "readwrite");
     const photos = tx.objectStore("photos"),
@@ -58,7 +86,7 @@ export async function savePhoto(photo: RecordItem, remove: boolean) {
         await icons.delete(breed);
     }
     if (remove) await photos.delete(photo.id);
-    else await photos.put(photo);
+    else await photos.put(stored);
     await tx.done;
   } finally {
     db.close();

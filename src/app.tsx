@@ -59,6 +59,7 @@ const options = all.map((d) => (
   </option>
 ));
 import { Portrait } from "./Portrait";
+import { AccountMenu, decrypt, type Account } from "./Account";
 function Detail({
   id,
   photo,
@@ -120,6 +121,11 @@ function IconPicker({ photos, selected, choose }: IconPickerProps) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const panel = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => setMessage(""), 3000);
+    return () => window.clearTimeout(timer);
+  }, [message]);
   async function apply(photo?: RecordItem) {
     setSaving(true);
     setMessage("");
@@ -150,7 +156,7 @@ function IconPicker({ photos, selected, choose }: IconPickerProps) {
           {photos.map((r, i) => (
             <button
               key={r.id}
-              disabled={saving}
+              disabled={saving || selected?.id === r.id}
               aria-pressed={selected?.id === r.id}
               onClick={() => apply(r)}
             >
@@ -165,7 +171,7 @@ function IconPicker({ photos, selected, choose }: IconPickerProps) {
           </button>
         )}
       </details>
-      <small role="status">{message}</small>
+      {message && <small role="status">{message}</small>}
     </div>
   );
 }
@@ -288,7 +294,13 @@ function Quiz() {
     </section>
   );
 }
-function App() {
+function App({
+  account,
+  change,
+}: {
+  account?: Account;
+  change: (account?: Account) => void;
+}) {
   const [page, P] = useState(0),
     [rows, R] = useState<RecordItem[]>([]),
     [choices, setChoices] = useState<IconChoice[]>([]),
@@ -329,14 +341,17 @@ function App() {
   );
   const photos = collection.get(detail);
   async function refresh() {
-    const db = await database();
+    const db = await database(account);
     try {
       const tx = db.transaction(["photos", "icons"]);
       const [records, icons] = await Promise.all([
         tx.objectStore("photos").getAll(),
         tx.objectStore("icons").getAll(),
       ]);
-      R(records.sort((a, b) => b.created.localeCompare(a.created)));
+      const unlocked: RecordItem[] = account
+        ? await Promise.all(records.map((r) => decrypt(account, r.id, r)))
+        : records;
+      R(unlocked.sort((a, b) => b.created.localeCompare(a.created)));
       setChoices(icons);
     } finally {
       db.close();
@@ -387,7 +402,7 @@ function App() {
       return;
     B("更新中…");
     try {
-      await savePhoto(draft, remove);
+      await savePhoto(account, draft, remove);
       await refresh();
       D(undefined);
       P(3);
@@ -579,6 +594,7 @@ function App() {
               );
             })}
           </nav>
+          <AccountMenu account={account} disabled={!!busy} change={change} />
           <button aria-label="說明" onClick={() => go(6)}>
             <Info />
           </button>
@@ -812,7 +828,6 @@ function App() {
             <p>
               符合條件的知識卡共 {selection.length}{" "}
               張。標示「僅手動」的犬種可收藏，不支援 AI 辨識。
-              {rows.length > 0 && " 點開已收藏的犬種，就能用圖鑑照片更換圖示。"}
             </p>
             {gallery(selection)}
           </>
@@ -948,7 +963,7 @@ function App() {
                   photos,
                   selected: covers.get(detail),
                   choose: async (photo) => {
-                    await setIcon(detail, photo?.id);
+                    await setIcon(account, detail, photo?.id);
                     setChoices((prev) => [
                       ...prev.filter((c) => c.breed !== detail),
                       ...(photo ? [{ breed: detail, photoId: photo.id }] : []),
@@ -962,4 +977,8 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+function Session() {
+  const [account, change] = useState<Account>();
+  return <App key={account?.id ?? "guest"} account={account} change={change} />;
+}
+createRoot(document.getElementById("root")!).render(<Session />);
