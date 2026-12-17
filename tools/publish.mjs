@@ -49,7 +49,7 @@ for (const f of [
   "tests/eval.py",
   "public/dog.onnx",
   "public/trail.svg",
-  "public/illustrations.png",
+  "src/Portrait.tsx",
   "src/app.tsx",
   "src/names.json",
   "src/core.ts",
@@ -62,7 +62,7 @@ for (const f of [
   "index.html",
   "dog.onnx",
   "trail.svg",
-  "illustrations.png",
+
   ...readdirSync("dist/assets")
     .filter((x) => /^[\w.-]+\.(css|js|wasm)$/.test(x))
     .map((x) => "assets/" + x),
@@ -71,8 +71,11 @@ for (const f of [
 add("docs/.nojekyll", null);
 for (const item of old)
   if (
-    /^docs\/assets\/[\w.-]+\.(css|js|wasm)$/.test(item.path) &&
-    !tree.some((x) => x.path === item.path)
+    ["public/illustrations.png", "docs/illustrations.png"].includes(
+      item.path,
+    ) ||
+    (/^docs\/assets\/[\w.-]+\.(css|js|wasm)$/.test(item.path) &&
+      !tree.some((x) => x.path === item.path))
   )
     tree.push({ path: item.path, type: "blob", mode: "100644", sha: null });
 const root = api("git/trees", { base_tree: parent, tree });

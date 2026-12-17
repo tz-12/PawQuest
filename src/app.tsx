@@ -17,12 +17,13 @@ import {
   Info,
   Trash2,
   ImagePlus,
-  Dog,
   Mountain,
 } from "lucide-react";
 import {
   all,
   ids,
+  dogs,
+  trackable,
   cards,
   english,
   name,
@@ -49,28 +50,10 @@ const icons = [Compass, ScanLine, BookOpen, Bookmark, MapPinned, Medal, Info];
 const options = all.map((d) => (
   <option key={d} value={d}>
     {name(d)}
+    {!dogs.includes(d) ? "（僅手動）" : ""}
   </option>
 ));
-function Portrait({ d }: { d: string }) {
-  const i = ids.indexOf(d);
-  return i < 0 || i >= 12 ? (
-    <div className="portrait fallback">
-      <Dog size={60} />
-    </div>
-  ) : (
-    <div
-      className="portrait"
-      role="img"
-      aria-label={name(d) + "卡通示意圖"}
-      style={{
-        backgroundPosition:
-          ((i % 4) * 100) / 3 + "% " + Math.floor(i / 4) * 50 + "%",
-      }}
-    >
-      <span className="illustration">插畫示意</span>
-    </div>
-  );
-}
+import { Portrait } from "./Portrait";
 function Detail({ id }: { id: string }) {
   const c = cards[id];
   return (
@@ -83,7 +66,18 @@ function Detail({ id }: { id: string }) {
           <p>
             {c[1]} · {c[2]}型犬
           </p>
+          {!dogs.includes(id) && (
+            <small className="manual">
+              僅手動收藏，不支援 AI 辨識，不計入圖鑑進度。
+            </small>
+          )}
           <p>{c[3]}</p>
+          {c[5] && (
+            <p className="hint">
+              <b>觀察提示</b>
+              {c[5]}
+            </p>
+          )}
           <a
             target="_blank"
             rel="noreferrer"
@@ -224,7 +218,7 @@ function App() {
     [status, T] = useState(""),
     [msg, M] = useState("");
   const { found, tasks, located } = progress(rows),
-    pct = Math.round((found.size / ids.length) * 100);
+    pct = Math.round((found.size / trackable.length) * 100);
   const existing = rows.some((r) => r.id === draft?.id);
   async function refresh() {
     const db = await database();
@@ -384,7 +378,9 @@ function App() {
                   ? "✓ 已發現"
                   : page === 3
                     ? "尚未發現"
-                    : cards[d][2] + "型犬"
+                    : cards[d][2] +
+                      "型犬" +
+                      (!dogs.includes(d) ? " · 僅手動" : "")
                 : "資料待補"}
             </span>
             <ChevronRight />
@@ -396,7 +392,7 @@ function App() {
   const stats = (
     <section className="stats panel">
       {[
-        ["圖鑑進度", found.size, " / " + ids.length, 3, BookOpen],
+        ["圖鑑進度", found.size, " / " + trackable.length, 3, BookOpen],
         ["收藏照片", rows.length, " 張", 3, Bookmark],
         ["定位紀錄", located.length, " 筆", 4, MapPin],
         [
@@ -493,7 +489,7 @@ function App() {
                 查看全部 <ArrowRight />
               </button>
             </div>
-            {gallery(ids.slice(0, 4))}
+            {gallery(["Shiba", "Maltese_dog", "toy_poodle", "Taiwan_dog"])}
           </>
         )}
         {page === 1 && (
@@ -562,9 +558,9 @@ function App() {
                 {!busy && (
                   <div className="panel pad">
                     <h2>確認辨識結果</h2>
-                    {!draft.boxes.some((b) => b.raw && all.includes(b.raw)) && (
-                      <p>沒有可用的犬種預測，可手動選擇或保留未知。</p>
-                    )}
+                    {!draft.boxes.some(
+                      (b) => b.raw && dogs.includes(b.raw),
+                    ) && <p>沒有可用的犬種預測，可手動選擇或保留未知。</p>}
                     {draft.boxes.map((b, i) => (
                       <section key={i}>
                         <b>
@@ -656,7 +652,7 @@ function App() {
             <div className="filters">
               <input
                 type="search"
-                placeholder="搜尋中英文犬種名稱"
+                placeholder="搜尋犬種或別名，例如法鬥"
                 value={q}
                 onChange={(e) => Q(e.target.value)}
               />
@@ -674,9 +670,31 @@ function App() {
               </select>
             </div>
             <p>
-              共 {selection.length} 種 · 13 種有完整知識卡，其他可辨識及收藏。
+              符合條件的知識卡共 {selection.filter((d) => cards[d]).length}{" "}
+              張。標示「僅手動」的犬種可收藏，不支援 AI 辨識。
             </p>
-            {gallery(selection)}
+            {gallery(selection.filter((d) => cards[d]))}
+            {selection.some((d) => !cards[d]) && (
+              <details open={!!q.trim()}>
+                <summary>
+                  其他可辨識犬種（{selection.filter((d) => !cards[d]).length}{" "}
+                  種，知識卡待補）
+                </summary>
+                <div className="row">
+                  {selection
+                    .filter((d) => !cards[d])
+                    .map((d) => (
+                      <button
+                        key={d}
+                        className="outline"
+                        onClick={() => show(d)}
+                      >
+                        {name(d)}
+                      </button>
+                    ))}
+                </div>
+              </details>
+            )}
           </>
         )}
         {page === 3 && (
@@ -704,7 +722,7 @@ function App() {
               </select>
             </div>
             {gallery(
-              ids.filter(
+              trackable.filter(
                 (d) => !status || found.has(d) === (status === "已發現"),
               ),
             )}
@@ -785,8 +803,7 @@ function App() {
             <p>
               地圖使用 OpenStreetMap，載入圖磚會透露 IP
               與查看區域，不會要求現在位置。網站載入需連網。犬種卡參照 FCI
-              標準，體型為本站概略分類。犬種卡使用 AI
-              生成的卡通插畫，僅供示意，請勿作為判斷犬種的依據。
+              標準，體型為本站概略分類。犬種卡使用簡約向量插畫，僅供示意，請勿作為判斷犬種的依據。
             </p>
           </article>
         )}

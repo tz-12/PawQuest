@@ -47,7 +47,11 @@ button,
   font-weight: 650;
   padding: 7px 4px;
   justify-content: center;
-  transition: color .2s, background-color .2s, transform .2s, box-shadow .2s;
+  transition:
+    color 0.2s,
+    background-color 0.2s,
+    transform 0.2s,
+    box-shadow 0.2s;
 }
 button:hover,
 a,
@@ -287,7 +291,7 @@ progress::-webkit-progress-value {
   margin: 20px 0 14px;
 }
 .line button,
-.card span {
+.card > div:last-child span {
   font-size: 14px;
   color: #347154;
 }
@@ -308,11 +312,11 @@ progress::-webkit-progress-value {
 }
 .portrait .illustration {
   position: absolute;
-  bottom: 8px;
-  left: 8px;
+  bottom: 4px;
+  left: 5px;
   font-size: 11px;
-  background: #fffdf1ee;
-  color: #584430;
+  background: transparent;
+  color: #61594b;
   border-radius: 8px;
   padding: 2px 7px;
 }
@@ -322,7 +326,31 @@ progress::-webkit-progress-value {
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
-  background: url(/illustrations.png) 0 0/400% 300%;
+  background: #f5f0e8;
+}
+.portrait .dog-face {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.hint {
+  padding: 12px;
+  background: #eff4ea;
+  border-radius: 12px;
+}
+.hint b {
+  display: block;
+  color: var(--green);
+  margin-bottom: 4px;
+}
+.manual {
+  color: #9c4e1c;
+  margin: 10px 0;
+}
+summary {
+  cursor: pointer;
+  margin: 16px 0;
+  font-weight: 600;
 }
 .portrait.fallback {
   background: linear-gradient(135deg, #f9ead3, #dbeadd);

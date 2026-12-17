@@ -138,10 +138,18 @@ try {
   await p.getByLabel("確認犬種").first().selectOption("Taiwan_dog");
   await click("＋ 補登一隻");
   await p.getByLabel("確認犬種").last().selectOption("Taiwan_dog");
+  await click("＋ 補登一隻");
+  await p
+    .getByLabel("確認犬種")
+    .last()
+    .selectOption({ label: "柴犬（僅手動）" });
   await click("確認位置並儲存");
   await visible("已儲存至我的圖鑑");
+  await visible("台灣犬、柴犬");
+  assert.equal(await p.locator(".dog-face").count(), 26);
+  await visible("圖鑑進度 · 4%");
   await p.reload();
-  await visible("圖鑑進度 · 8%");
+  await visible("圖鑑進度 · 4%");
   await click("探索地圖");
   await visible("已定位 1 筆");
   await p.locator(".pin").click();
@@ -175,7 +183,14 @@ try {
   await click("刪除");
   await visible("已刪除收藏");
   await click("犬種百科");
+  assert.equal(await p.locator(".dog-face").count(), 32);
+  await width();
+  const search = p.getByRole("searchbox");
+  await search.fill("紅貴賓");
+  assert.equal(await p.locator(".dog-face").count(), 3);
+  await search.fill("柴犬");
   await p.locator(".card").first().click();
+  await visible("不支援 AI 辨識，不計入圖鑑進度");
   await p.getByLabel("選擇比較犬種").selectOption("Taiwan_dog");
   await visible("外觀比較");
   console.log("PASS");
