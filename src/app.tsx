@@ -18,6 +18,8 @@ import {
   Trash2,
   ImagePlus,
   Mountain,
+  LockKeyhole,
+  BadgeCheck,
 } from "lucide-react";
 import {
   all,
@@ -82,7 +84,10 @@ function Detail({ id }: { id: string }) {
             target="_blank"
             rel="noreferrer"
             href={
-              "https://www.fci.be/Nomenclature/Standards/" + c[4] + "-en.pdf"
+              (id === "Great_Dane" ? "https://fci.be" : "https://www.fci.be") +
+              "/Nomenclature/Standards/" +
+              c[4] +
+              "-en.pdf"
             }
           >
             FCI 犬種標準 ↗
@@ -367,21 +372,41 @@ function App() {
   const gallery = (list: string[]) => (
     <div className="grid">
       {list.map((d) => (
-        <button className="card" key={d} onClick={() => show(d)}>
+        <button
+          className="card breed"
+          key={d}
+          onClick={() => show(d)}
+          data-state={
+            found.has(d) ? "found" : page === 3 ? "missing" : undefined
+          }
+        >
           <Portrait d={d} />
+          {page === 3 && (
+            <i className="stamp" aria-hidden="true">
+              {found.has(d) ? <BadgeCheck /> : <LockKeyhole />}
+            </i>
+          )}
           <div>
             <strong>{name(d)}</strong>
             <small>{english(d)}</small>
             <span>
-              {cards[d]
-                ? found.has(d)
-                  ? "✓ 已發現"
-                  : page === 3
-                    ? "尚未發現"
-                    : cards[d][2] +
-                      "型犬" +
-                      (!dogs.includes(d) ? " · 僅手動" : "")
-                : "資料待補"}
+              {cards[d] ? (
+                found.has(d) ? (
+                  <>
+                    <BadgeCheck aria-hidden="true" />
+                    已發現
+                  </>
+                ) : page === 3 ? (
+                  <>
+                    <LockKeyhole aria-hidden="true" />
+                    尚未發現
+                  </>
+                ) : (
+                  cards[d][2] + "型犬" + (!dogs.includes(d) ? " · 僅手動" : "")
+                )
+              ) : (
+                "資料待補"
+              )}
             </span>
             <ChevronRight />
           </div>
@@ -803,7 +828,8 @@ function App() {
             <p>
               地圖使用 OpenStreetMap，載入圖磚會透露 IP
               與查看區域，不會要求現在位置。網站載入需連網。犬種卡參照 FCI
-              標準，體型為本站概略分類。犬種卡使用簡約向量插畫，僅供示意，請勿作為判斷犬種的依據。
+              標準，體型為本站概略分類。犬種卡使用 AI
+              生成的手繪風插畫，僅供示意，請勿作為判斷犬種的依據。
             </p>
           </article>
         )}

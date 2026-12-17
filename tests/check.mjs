@@ -146,10 +146,20 @@ try {
   await click("確認位置並儲存");
   await visible("已儲存至我的圖鑑");
   await visible("台灣犬、柴犬");
-  assert.equal(await p.locator(".dog-face").count(), 26);
-  await visible("圖鑑進度 · 4%");
+  assert.equal(await p.locator(".dog-face").count(), 46);
+  assert.equal(await p.locator(".breed[data-state=found] .stamp").count(), 1);
+  assert.equal(
+    await p.locator(".breed[data-state=missing] .stamp").count(),
+    45,
+  );
+  await p.getByLabel("探索狀態").selectOption("已發現");
+  assert.equal(await p.locator(".breed").count(), 1);
+  await p.getByLabel("探索狀態").selectOption("尚未發現");
+  assert.equal(await p.locator(".breed").count(), 45);
+  await p.getByLabel("探索狀態").selectOption("");
+  await visible("圖鑑進度 · 2%");
   await p.reload();
-  await visible("圖鑑進度 · 4%");
+  await visible("圖鑑進度 · 2%");
   await click("探索地圖");
   await visible("已定位 1 筆");
   await p.locator(".pin").click();
@@ -182,10 +192,15 @@ try {
   p.on("dialog", (d) => d.accept());
   await click("刪除");
   await visible("已刪除收藏");
+  assert.equal(await p.locator(".breed[data-state=missing]").count(), 46);
   await click("犬種百科");
-  assert.equal(await p.locator(".dog-face").count(), 32);
+  assert.equal(await p.locator(".dog-face").count(), 52);
   await width();
   const search = p.getByRole("searchbox");
+  await search.fill("伯恩山犬");
+  await p.locator(".breed").first().click();
+  await visible("瑞士");
+  await p.getByLabel("關閉").click();
   await search.fill("紅貴賓");
   assert.equal(await p.locator(".dog-face").count(), 3);
   await search.fill("柴犬");

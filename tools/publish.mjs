@@ -50,6 +50,9 @@ for (const f of [
   "public/dog.onnx",
   "public/trail.svg",
   "src/Portrait.tsx",
+  "src/BreedFigures.tsx",
+  "src/portraits-trial.png",
+  ...[1, 2, 3, 4].map((n) => "src/portraits-" + n + ".png"),
   "src/app.tsx",
   "src/names.json",
   "src/core.ts",
@@ -64,7 +67,11 @@ for (const f of [
   "trail.svg",
 
   ...readdirSync("dist/assets")
-    .filter((x) => /^[\w.-]+\.(css|js|wasm)$/.test(x))
+    .filter(
+      (x) =>
+        /^[\w.-]+\.(css|js|wasm)$/.test(x) ||
+        /^portraits-(trial|[1-4])-[\w-]+\.png$/.test(x),
+    )
     .map((x) => "assets/" + x),
 ])
   add("docs/" + f, "dist/" + f);
@@ -74,7 +81,7 @@ for (const item of old)
     ["public/illustrations.png", "docs/illustrations.png"].includes(
       item.path,
     ) ||
-    (/^docs\/assets\/[\w.-]+\.(css|js|wasm)$/.test(item.path) &&
+    (/^docs\/assets\/[\w.-]+\.(css|js|wasm|png)$/.test(item.path) &&
       !tree.some((x) => x.path === item.path))
   )
     tree.push({ path: item.path, type: "blob", mode: "100644", sha: null });
