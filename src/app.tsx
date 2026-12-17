@@ -59,7 +59,6 @@ const options = all.map((d) => (
   </option>
 ));
 import { Portrait } from "./Portrait";
-import { AccountMenu, decrypt, type Account } from "./Account";
 function Detail({
   id,
   photo,
@@ -294,13 +293,7 @@ function Quiz() {
     </section>
   );
 }
-function App({
-  account,
-  change,
-}: {
-  account?: Account;
-  change: (account?: Account) => void;
-}) {
+function App() {
   const [page, P] = useState(0),
     [rows, R] = useState<RecordItem[]>([]),
     [choices, setChoices] = useState<IconChoice[]>([]),
@@ -341,17 +334,14 @@ function App({
   );
   const photos = collection.get(detail);
   async function refresh() {
-    const db = await database(account);
+    const db = await database();
     try {
       const tx = db.transaction(["photos", "icons"]);
       const [records, icons] = await Promise.all([
         tx.objectStore("photos").getAll(),
         tx.objectStore("icons").getAll(),
       ]);
-      const unlocked: RecordItem[] = account
-        ? await Promise.all(records.map((r) => decrypt(account, r.id, r)))
-        : records;
-      R(unlocked.sort((a, b) => b.created.localeCompare(a.created)));
+      R(records.sort((a, b) => b.created.localeCompare(a.created)));
       setChoices(icons);
     } finally {
       db.close();
@@ -402,7 +392,7 @@ function App({
       return;
     B("更新中…");
     try {
-      await savePhoto(account, draft, remove);
+      await savePhoto(draft, remove);
       await refresh();
       D(undefined);
       P(3);
@@ -594,7 +584,6 @@ function App({
               );
             })}
           </nav>
-          <AccountMenu account={account} disabled={!!busy} change={change} />
           <button aria-label="說明" onClick={() => go(6)}>
             <Info />
           </button>
@@ -963,7 +952,7 @@ function App({
                   photos,
                   selected: covers.get(detail),
                   choose: async (photo) => {
-                    await setIcon(account, detail, photo?.id);
+                    await setIcon(detail, photo?.id);
                     setChoices((prev) => [
                       ...prev.filter((c) => c.breed !== detail),
                       ...(photo ? [{ breed: detail, photoId: photo.id }] : []),
@@ -977,8 +966,4 @@ function App({
     </>
   );
 }
-function Session() {
-  const [account, change] = useState<Account>();
-  return <App key={account?.id ?? "guest"} account={account} change={change} />;
-}
-createRoot(document.getElementById("root")!).render(<Session />);
+createRoot(document.getElementById("root")!).render(<App />);

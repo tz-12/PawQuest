@@ -114,6 +114,7 @@ try {
   });
   await p.goto(process.argv[2] || "http://127.0.0.1:4173/");
   await visible("開始辨識");
+  assert.equal(await p.getByRole("button", { name: /登入|註冊/ }).count(), 0);
   assert.equal(await p.locator(".hero").getByText("黃金獵犬").count(), 0);
   assert.equal(await p.locator(".illustration").count(), 4);
   await p.waitForLoadState("networkidle");
@@ -306,66 +307,7 @@ try {
   await visible("已更新百科圖示");
   await p.getByLabel("關閉").click();
   assert.equal(await p.locator(".breed .custom-icon").count(), 2);
-  const openLogin = () => p.getByRole("button", { name: "帳號登入" }).click();
-  const credentials = async (password) => {
-    await p.getByLabel("帳號名稱").fill("test-paw");
-    await p.getByLabel("密碼", { exact: true }).fill(password);
-  };
-  const password = await p.evaluate(() => crypto.randomUUID());
-  await openLogin();
-  await click("建立新帳號");
-  await credentials(password);
-  await p.getByLabel("確認密碼").fill(password);
-  await p.setViewportSize({ width: 320, height: 720 });
-  await width();
-  await click("註冊並登入");
-  await visible("test-paw");
-  await width();
-  await click("我的圖鑑");
-  await visible("沒有符合的收藏");
-  await click("AI 辨識");
-  await upload({
-    name: "blank.png",
-    mimeType: "image/png",
-    buffer: Buffer.from(blank.split(",")[1], "base64"),
-  });
-  await visible("沒有可用的犬種預測");
-  await click("＋ 補登一隻");
-  await p.getByLabel("確認犬種").last().selectOption("Taiwan_dog");
-  await click("不含位置儲存");
-  await visible("已儲存至我的圖鑑");
-  await click("犬種百科");
-  await pick();
-  await p.getByLabel("我的帳號").click();
-  await click("登出");
-  await click("犬種百科");
-  await p.locator(".breed .custom-icon").nth(1).waitFor();
-  await openLogin();
-  await click("建立新帳號");
-  await credentials(password);
-  await p.getByLabel("確認密碼").fill(password);
-  await click("註冊並登入");
-  await visible("此帳號已在本機註冊");
-  await p.getByLabel("帳號名稱").fill("test-paw-2");
-  await click("註冊並登入");
-  await visible("test-paw-2");
-  await click("我的圖鑑");
-  await visible("沒有符合的收藏");
-  await p.getByLabel("我的帳號").click();
-  await click("登出");
-  await openLogin();
-  await credentials(password + "wrong");
-  await p.locator("dialog form .cta").click();
-  await visible("本機帳號或密碼錯誤");
-  await credentials(password);
-  await p.locator("dialog form .cta").click();
-  await visible("test-paw");
-  await click("犬種百科");
-  await taiwan.locator(".custom-icon img").waitFor();
-  assert.equal(await p.locator(".breed .custom-icon").count(), 1);
-  await p.setViewportSize({ width: 375, height: 812 });
   await p.reload();
-  await p.getByLabel("帳號登入").waitFor();
   await visible("圖鑑進度 · 1%");
   await click("探索地圖");
   await visible("已定位 1 筆");

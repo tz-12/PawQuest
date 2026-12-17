@@ -54,7 +54,6 @@ for (const f of [
   "src/portraits-trial.png",
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => "src/portraits-" + n + ".png"),
   "src/app.tsx",
-  "src/Account.tsx",
   "src/names.json",
   "src/core.ts",
   "src/map.tsx",
@@ -79,9 +78,11 @@ for (const f of [
 add("docs/.nojekyll", null);
 for (const item of old)
   if (
-    ["public/illustrations.png", "docs/illustrations.png"].includes(
-      item.path,
-    ) ||
+    [
+      "src/Account.tsx",
+      "public/illustrations.png",
+      "docs/illustrations.png",
+    ].includes(item.path) ||
     (/^docs\/assets\/[\w.-]+\.(css|js|wasm|png)$/.test(item.path) &&
       !tree.some((x) => x.path === item.path))
   )
