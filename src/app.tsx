@@ -395,22 +395,18 @@ function App() {
             <strong>{name(d)}</strong>
             <small>{english(d)}</small>
             <span>
-              {cards[d] ? (
-                found.has(d) ? (
-                  <>
-                    <BadgeCheck aria-hidden="true" />
-                    已發現
-                  </>
-                ) : page === 3 ? (
-                  <>
-                    <LockKeyhole aria-hidden="true" />
-                    尚未發現
-                  </>
-                ) : (
-                  cards[d][2] + "型犬" + (!dogs.includes(d) ? " · 僅手動" : "")
-                )
+              {found.has(d) ? (
+                <>
+                  <BadgeCheck aria-hidden="true" />
+                  已發現
+                </>
+              ) : page === 3 ? (
+                <>
+                  <LockKeyhole aria-hidden="true" />
+                  尚未發現
+                </>
               ) : (
-                "資料待補"
+                cards[d][2] + "型犬" + (!dogs.includes(d) ? " · 僅手動" : "")
               )}
             </span>
             <ChevronRight />
@@ -707,31 +703,10 @@ function App() {
               </select>
             </div>
             <p>
-              符合條件的知識卡共 {selection.filter((d) => cards[d]).length}{" "}
+              符合條件的知識卡共 {selection.length}{" "}
               張。標示「僅手動」的犬種可收藏，不支援 AI 辨識。
             </p>
-            {gallery(selection.filter((d) => cards[d]))}
-            {selection.some((d) => !cards[d]) && (
-              <details open={!!q.trim()}>
-                <summary>
-                  其他可辨識犬種（{selection.filter((d) => !cards[d]).length}{" "}
-                  種，知識卡待補）
-                </summary>
-                <div className="row">
-                  {selection
-                    .filter((d) => !cards[d])
-                    .map((d) => (
-                      <button
-                        key={d}
-                        className="outline"
-                        onClick={() => show(d)}
-                      >
-                        {name(d)}
-                      </button>
-                    ))}
-                </div>
-              </details>
-            )}
+            {gallery(selection)}
           </>
         )}
         {page === 3 && (

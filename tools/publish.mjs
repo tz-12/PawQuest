@@ -52,7 +52,7 @@ for (const f of [
   "src/Portrait.tsx",
   "src/BreedFigures.tsx",
   "src/portraits-trial.png",
-  ...[1, 2, 3, 4].map((n) => "src/portraits-" + n + ".png"),
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => "src/portraits-" + n + ".png"),
   "src/app.tsx",
   "src/names.json",
   "src/core.ts",
@@ -70,7 +70,7 @@ for (const f of [
     .filter(
       (x) =>
         /^[\w.-]+\.(css|js|wasm)$/.test(x) ||
-        /^portraits-(trial|[1-4])-[\w-]+\.png$/.test(x),
+        /^portraits-(trial|[1-9]|10)-[\w-]+\.png$/.test(x),
     )
     .map((x) => "assets/" + x),
 ])

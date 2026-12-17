@@ -4,6 +4,12 @@ import family from "./portraits-2.png";
 import large from "./portraits-3.png";
 import more from "./portraits-4.png";
 
+import sheet5 from "./portraits-5.png";
+import sheet6 from "./portraits-6.png";
+import sheet7 from "./portraits-7.png";
+import sheet8 from "./portraits-8.png";
+import sheet9 from "./portraits-9.png";
+import sheet10 from "./portraits-10.png";
 type Tile = {
   sheet: string;
   x: number;
@@ -90,6 +96,108 @@ register(more, [
   "giant_schnauzer",
   "Old_English_sheepdog",
 ]);
+register(
+  sheet5,
+  [
+    "Afghan_hound",
+    "Airedale",
+    "American_Staffordshire_terrier",
+    "Australian_terrier",
+    "Bedlington_terrier",
+    "Blenheim_spaniel",
+    "Border_terrier",
+    "Brabancon_griffon",
+    "Brittany_spaniel",
+  ],
+  3,
+  3,
+  418,
+);
+register(
+  sheet6,
+  [
+    "Chesapeake_Bay_retriever",
+    "English_foxhound",
+    "English_setter",
+    "English_springer",
+    "German_short-haired_pointer",
+    "Gordon_setter",
+    "Ibizan_hound",
+    "Irish_setter",
+    "Irish_terrier",
+  ],
+  3,
+  3,
+  418,
+);
+register(
+  sheet7,
+  [
+    "Irish_water_spaniel",
+    "Irish_wolfhound",
+    "Italian_greyhound",
+    "Kerry_blue_terrier",
+    "Lakeland_terrier",
+    "Leonberg",
+    "Mexican_hairless",
+    "Norfolk_terrier",
+    "Norwegian_elkhound",
+  ],
+  3,
+  3,
+  418,
+);
+register(
+  sheet8,
+  [
+    "Norwich_terrier",
+    "Rhodesian_ridgeback",
+    "Saluki",
+    "Scottish_deerhound",
+    "Staffordshire_bullterrier",
+    "Tibetan_mastiff",
+    "Tibetan_terrier",
+    "Weimaraner",
+    "Welsh_springer_spaniel",
+  ],
+  3,
+  3,
+  418,
+);
+register(
+  sheet9,
+  [
+    "affenpinscher",
+    "basenji",
+    "basset",
+    "borzoi",
+    "bull_mastiff",
+    "clumber",
+    "flat-coated_retriever",
+    "groenendael",
+    "keeshond",
+  ],
+  3,
+  3,
+  418,
+);
+register(
+  sheet10,
+  [
+    "kelpie",
+    "malinois",
+    "schipperke",
+    "soft-coated_wheaten_terrier",
+    "toy_terrier",
+    "vizsla",
+    "whippet",
+    "wire-haired_fox_terrier",
+    "cocker_spaniel",
+  ],
+  3,
+  3,
+  418,
+);
 export function breedFigure(id: string) {
   const tile = tiles.get(id);
   if (!tile) return null;
