@@ -2,7 +2,14 @@
 import { name } from "./core";
 import { breedFigure } from "./BreedFigures";
 
-export function Portrait({ d }: { d: string }) {
+export function Portrait({ d, photo }: { d: string; photo?: string }) {
+  if (photo)
+    return (
+      <div className="portrait custom-icon">
+        <img src={photo} alt={name(d) + "收藏照片"} />
+        <span>我的收藏</span>
+      </div>
+    );
   const figure = breedFigure(d);
   if (!figure)
     return (

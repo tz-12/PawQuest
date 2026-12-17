@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   PawPrint,
@@ -33,6 +33,9 @@ import {
   progress,
   day,
   database,
+  setIcon,
+  savePhoto,
+  type IconChoice,
   empty,
   type RecordItem,
 } from "./core";
@@ -56,11 +59,20 @@ const options = all.map((d) => (
   </option>
 ));
 import { Portrait } from "./Portrait";
-function Detail({ id }: { id: string }) {
+function Detail({
+  id,
+  photo,
+  children,
+}: {
+  id: string;
+  photo?: string;
+  children?: ReactNode;
+}) {
   const c = cards[id];
   return (
     <article>
-      <Portrait d={id} />
+      <Portrait d={id} photo={photo} />
+      {children}
       <h3>{name(id)}</h3>
       <small>{english(id)}</small>
       {c ? (
@@ -99,7 +111,73 @@ function Detail({ id }: { id: string }) {
     </article>
   );
 }
-function Modal({ id, close }: { id: string; close: () => void }) {
+type IconPickerProps = {
+  photos: RecordItem[];
+  selected?: RecordItem;
+  choose: (photo?: RecordItem) => Promise<void>;
+};
+function IconPicker({ photos, selected, choose }: IconPickerProps) {
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const panel = useRef<HTMLDetailsElement>(null);
+  async function apply(photo?: RecordItem) {
+    setSaving(true);
+    setMessage("");
+    try {
+      await choose(photo);
+      if (panel.current) panel.current.open = false;
+      setMessage(photo ? "已更新百科圖示" : "已恢復預設插畫");
+    } catch {
+      setMessage("更新失敗，請重新整理並確認照片仍在圖鑑中。");
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <div className="icon-picker">
+      <details
+        ref={panel}
+        onToggle={(e) => {
+          if (e.currentTarget.open) setMessage("");
+        }}
+      >
+        <summary>
+          <ImagePlus />
+          更換百科圖示
+        </summary>
+        <p>點選一張圖鑑照片作為圖示，僅在此瀏覽器顯示。</p>
+        <div className="icon-options">
+          {photos.map((r, i) => (
+            <button
+              key={r.id}
+              disabled={saving}
+              aria-pressed={selected?.id === r.id}
+              onClick={() => apply(r)}
+            >
+              <img src={r.image} alt={"圖鑑照片 " + (i + 1)} loading="lazy" />
+              {selected?.id === r.id ? "使用中" : day(r)}
+            </button>
+          ))}
+        </div>
+        {selected && (
+          <button disabled={saving} onClick={() => apply()}>
+            恢復預設插畫
+          </button>
+        )}
+      </details>
+      <small role="status">{message}</small>
+    </div>
+  );
+}
+function Modal({
+  id,
+  close,
+  picker,
+}: {
+  id: string;
+  close: () => void;
+  picker?: IconPickerProps;
+}) {
   const [second, set] = useState(""),
     dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -142,7 +220,9 @@ function Modal({ id, close }: { id: string; close: () => void }) {
           </select>
         )}
         <div className={second ? "pair" : ""}>
-          <Detail id={id} />
+          <Detail id={id} photo={second ? undefined : picker?.selected?.image}>
+            {!second && picker && <IconPicker {...picker} />}
+          </Detail>
           {second && <Detail id={second} />}
         </div>
       </div>
@@ -211,6 +291,7 @@ function Quiz() {
 function App() {
   const [page, P] = useState(0),
     [rows, R] = useState<RecordItem[]>([]),
+    [choices, setChoices] = useState<IconChoice[]>([]),
     [draft, D] = useState<RecordItem>(),
     [detail, show] = useState(""),
     [busy, B] = useState(""),
@@ -225,14 +306,38 @@ function App() {
   const { found, tasks, located } = progress(rows),
     pct = Math.round((found.size / trackable.length) * 100);
   const existing = rows.some((r) => r.id === draft?.id);
+  const collection = useMemo(() => {
+    const byBreed = new Map<string, RecordItem[]>();
+    for (const row of rows) {
+      for (const breed of new Set(row.boxes.map((b) => b.breed))) {
+        if (!breed) continue;
+        if (!byBreed.has(breed)) byBreed.set(breed, []);
+        byBreed.get(breed)!.push(row);
+      }
+    }
+    return byBreed;
+  }, [rows]);
+  const covers = useMemo(
+    () =>
+      new Map(
+        choices.map(({ breed, photoId }) => [
+          breed,
+          collection.get(breed)?.find((r) => r.id === photoId),
+        ]),
+      ),
+    [choices, collection],
+  );
+  const photos = collection.get(detail);
   async function refresh() {
     const db = await database();
     try {
-      R(
-        (await db.getAll("photos")).sort((a, b) =>
-          b.created.localeCompare(a.created),
-        ),
-      );
+      const tx = db.transaction(["photos", "icons"]);
+      const [records, icons] = await Promise.all([
+        tx.objectStore("photos").getAll(),
+        tx.objectStore("icons").getAll(),
+      ]);
+      R(records.sort((a, b) => b.created.localeCompare(a.created)));
+      setChoices(icons);
     } finally {
       db.close();
     }
@@ -282,13 +387,7 @@ function App() {
       return;
     B("更新中…");
     try {
-      const db = await database();
-      try {
-        if (remove) await db.delete("photos", draft.id);
-        else await db.put("photos", draft);
-      } finally {
-        db.close();
-      }
+      await savePhoto(draft, remove);
       await refresh();
       D(undefined);
       P(3);
@@ -385,7 +484,10 @@ function App() {
             found.has(d) ? "found" : page === 3 ? "missing" : undefined
           }
         >
-          <Portrait d={d} />
+          <Portrait
+            d={d}
+            photo={page === 2 ? covers.get(d)?.image : undefined}
+          />
           {page === 3 && (
             <i className="stamp" aria-hidden="true">
               {found.has(d) ? <BadgeCheck /> : <LockKeyhole />}
@@ -395,7 +497,12 @@ function App() {
             <strong>{name(d)}</strong>
             <small>{english(d)}</small>
             <span>
-              {found.has(d) ? (
+              {page === 2 && collection.has(d) ? (
+                <>
+                  <ImagePlus aria-hidden="true" />
+                  {found.has(d) ? "已發現" : "已收藏"}
+                </>
+              ) : found.has(d) ? (
                 <>
                   <BadgeCheck aria-hidden="true" />
                   已發現
@@ -705,6 +812,7 @@ function App() {
             <p>
               符合條件的知識卡共 {selection.length}{" "}
               張。標示「僅手動」的犬種可收藏，不支援 AI 辨識。
+              {rows.length > 0 && " 點開已收藏的犬種，就能用圖鑑照片更換圖示。"}
             </p>
             {gallery(selection)}
           </>
@@ -830,7 +938,27 @@ function App() {
           <PawPrint /> PawQuest · 關於與隱私
         </button>
       </footer>
-      {detail && <Modal id={detail} close={() => show("")} />}
+      {detail && (
+        <Modal
+          id={detail}
+          close={() => show("")}
+          picker={
+            page === 2 && photos
+              ? {
+                  photos,
+                  selected: covers.get(detail),
+                  choose: async (photo) => {
+                    await setIcon(detail, photo?.id);
+                    setChoices((prev) => [
+                      ...prev.filter((c) => c.breed !== detail),
+                      ...(photo ? [{ breed: detail, photoId: photo.id }] : []),
+                    ]);
+                  },
+                }
+              : undefined
+          }
+        />
+      )}
     </>
   );
 }

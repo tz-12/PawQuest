@@ -19,11 +19,51 @@ export type RecordItem = {
 };
 export const empty = (): Box => ({ raw: "", breed: "", score: 0, rect: [] });
 export const database = () =>
-  openDB("pawquest-observations", 1, {
-    upgrade(db) {
-      db.createObjectStore("photos", { keyPath: "id" });
+  openDB("pawquest-observations", 2, {
+    upgrade(db, oldVersion) {
+      if (oldVersion < 1) db.createObjectStore("photos", { keyPath: "id" });
+      if (oldVersion < 2) db.createObjectStore("icons", { keyPath: "breed" });
     },
   });
+export type IconChoice = { breed: string; photoId: string };
+export const containsBreed = (r: RecordItem, breed: string) =>
+  r.boxes.some((box) => box.breed === breed);
+
+export async function setIcon(breed: string, photoId?: string) {
+  const db = await database();
+  try {
+    const tx = db.transaction(["photos", "icons"], "readwrite");
+    const icons = tx.objectStore("icons");
+    if (photoId) {
+      const photo = await tx.objectStore("photos").get(photoId);
+      if (!photo || !containsBreed(photo, breed))
+        throw Error("Photo unavailable");
+      await icons.put({ breed, photoId });
+    } else await icons.delete(breed);
+    await tx.done;
+  } finally {
+    db.close();
+  }
+}
+
+export async function savePhoto(photo: RecordItem, remove: boolean) {
+  const db = await database();
+  try {
+    const tx = db.transaction(["photos", "icons"], "readwrite");
+    const photos = tx.objectStore("photos"),
+      icons = tx.objectStore("icons");
+    const choices: IconChoice[] = await icons.getAll();
+    for (const { breed, photoId } of choices) {
+      if (photoId === photo.id && (remove || !containsBreed(photo, breed)))
+        await icons.delete(breed);
+    }
+    if (remove) await photos.delete(photo.id);
+    else await photos.put(photo);
+    await tx.done;
+  } finally {
+    db.close();
+  }
+}
 export const day = (r: RecordItem) => r.captured || r.created.slice(0, 10);
 export function valid(lat: number, lng: number) {
   return (
