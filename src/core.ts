@@ -303,6 +303,7 @@ export const cards: Record<string, string[]> = {
     "小",
     "短腿、長身，耳尖略圓，頭部輪廓像狐狸。",
     "039g01",
+    "從側面看腿長和身長，再從正面看耳尖。和卡迪根柯基比較時，彭布羅克的耳朵通常較小。",
   ],
   Siberian_husky: [
     "Siberian Husky",
@@ -310,6 +311,7 @@ export const cards: Record<string, string[]> = {
     "中",
     "耳朵直立，眼形如杏仁，雙層毛搭配刷狀尾巴。",
     "270g05",
+    "和阿拉斯加雪橇犬一起比較時，留意較輕巧的體態和較靠近頭頂的耳朵。眼睛顏色並非唯一線索。",
   ],
   French_bulldog: [
     "French Bulldog",
@@ -317,6 +319,7 @@ export const cards: Record<string, string[]> = {
     "小",
     "頭寬、口鼻短，蝙蝠般的大耳朵末端圓潤。",
     "101g09",
+    "和巴哥犬一樣有短口鼻，可先看耳朵。法鬥的耳朵直立，巴哥犬的耳朵則向前或向後折。",
   ],
   beagle: [
     "Beagle",
@@ -324,6 +327,7 @@ export const cards: Record<string, string[]> = {
     "中",
     "長而低垂的圓耳貼近臉頰，尾端有醒目的白毛。",
     "161g06",
+    "和巴吉度獵犬相比，米格魯的腿相對較長。從側面看胸口離地的高度，比只看毛色容易區分。",
   ],
   golden_retriever: [
     "Golden Retriever",
@@ -331,6 +335,7 @@ export const cards: Record<string, string[]> = {
     "大",
     "金色至奶油色，胸口、腿後和尾部有飾毛，耳朵下垂。",
     "111g08",
+    "奶油色個體容易和黃色拉布拉多混淆。先看前腿後緣和尾巴下側是否有一排較長的飾毛。",
   ],
   Labrador_retriever: [
     "Labrador Retriever",
@@ -338,6 +343,7 @@ export const cards: Record<string, string[]> = {
     "大",
     "短而密的被毛，頭骨寬闊，水獺般的粗尾往末端漸細。",
     "122g08",
+    "遇到黑色個體時，可和平毛尋回犬比較。拉布拉多尾根粗，尾巴下方沒有長長的飾毛。",
   ],
   Border_collie: [
     "Border Collie",
@@ -345,6 +351,7 @@ export const cards: Record<string, string[]> = {
     "中",
     "身形修長，耳直立或半立，有短毛和中長毛兩型。",
     "297g01",
+    "除了常見的黑白色，也有其他毛色。若照片只拍到臉，可再看全身比例和兩耳自然放鬆時的角度。",
   ],
   Samoyed: [
     "Samoyed",
@@ -352,6 +359,7 @@ export const cards: Record<string, string[]> = {
     "中",
     "白色系厚毛、小三角立耳，嘴角微微上揚。",
     "212g05",
+    "和白色的日本狐狸犬比較時，可找有比例尺的全身照。成年薩摩耶犬通常更高大，單看白色蓬毛很難判別。",
   ],
   German_shepherd: [
     "German Shepherd Dog",
@@ -359,6 +367,7 @@ export const cards: Record<string, string[]> = {
     "大",
     "口鼻呈楔形，兩耳直立朝前，尾巴濃密、微彎下垂。",
     "166g01",
+    "和瑪利諾犬比較時，從側面看肩部到臀部的距離。德國牧羊犬的身長通常明顯大於肩高。",
   ],
   Pomeranian: [
     "Pomeranian",
@@ -366,6 +375,7 @@ export const cards: Record<string, string[]> = {
     "小",
     "頸部鬃毛蓬鬆，耳小而尖，尾巴捲向背部。",
     "097g05",
+    "修剪成圓臉後，耳尖可能藏在毛裡。可再看尾巴是否高高捲在背上，以及頸部毛量。",
   ],
   Chihuahua: [
     "Chihuahua",
@@ -373,6 +383,7 @@ export const cards: Record<string, string[]> = {
     "小",
     "頭頂圓如蘋果，大耳直立，有長毛和短毛兩型。",
     "218g09",
+    "長毛型和博美犬都可能有蓬鬆尾毛。從正面看，吉娃娃的耳朵相對頭部更大，額頭也更圓。",
   ],
   pug: [
     "Pug",
@@ -380,6 +391,7 @@ export const cards: Record<string, string[]> = {
     "小",
     "身形方正緊湊，口鼻短，額頭有皺褶，尾巴緊捲。",
     "253g09",
+    "和法國鬥牛犬比較時，找向下折的小耳朵，再看臀部上方緊捲的尾巴。",
   ],
   Taiwan_dog: [
     "Taiwan Dog",
@@ -387,6 +399,7 @@ export const cards: Record<string, string[]> = {
     "中",
     "三角頭、薄立耳、短毛，活動時尾巴高舉如鐮刀。",
     "348g05",
+    "拍到側身時，可同時觀察耳形、短毛和活動時的尾巴弧度。混種犬也可能有相似外觀，僅憑照片無法確認血統。",
   ],
   Doberman: [
     "Dobermann",

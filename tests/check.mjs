@@ -350,6 +350,10 @@ try {
   await p.getByLabel("選擇比較犬種").selectOption("Norwich_terrier");
   await visible("外觀比較");
   await p.getByLabel("關閉").click();
+  await search.fill("台灣犬");
+  await p.locator(".breed").first().click();
+  await visible("僅憑照片無法確認血統");
+  await p.getByLabel("關閉").click();
   await search.fill("伯恩山犬");
   await p.locator(".breed").first().click();
   await visible("瑞士");
