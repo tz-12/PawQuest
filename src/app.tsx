@@ -40,6 +40,7 @@ import {
   type RecordItem,
 } from "./core";
 import { Atlas, Coordinates } from "./map";
+import { Regions } from "./Regions";
 import "./style.css";
 import { version } from "../package.json";
 const titles = [
@@ -870,16 +871,7 @@ function App() {
                 {!local.located.length && (
                   <p>從下方收藏點選「查看與編輯」即可新增位置。</p>
                 )}
-                {local.grid.map(([key, n]) => (
-                  <div key={key}>
-                    {key} · {n} 筆
-                    <progress value={n} max={local.located.length} />
-                  </div>
-                ))}
-                <small>
-                  格網為經緯度各
-                  0.1°，以西南角標示。每張照片計一次，僅反映個人拍攝活動。
-                </small>
+                {!!local.located.length && <Regions rows={local.located} />}
               </div>
             </section>
             {history}
@@ -925,6 +917,24 @@ function App() {
               請取得拍攝許可。照片在瀏覽器內辨識，確認儲存後才寫入這個網站的
               IndexedDB。會移除原始
               EXIF，僅另存拍攝日期和你確認的位置。清除網站資料會失去收藏，不會跨裝置同步。
+            </p>
+            <p>
+              地域統計在本機比對簡化界線。台灣採用
+              <a href="https://data.gov.tw/dataset/7441">
+                內政部國土測繪中心鄉鎮市區界線
+              </a>
+              （政府資料開放授權條款第 1 版，經{" "}
+              <a href="https://github.com/jason2506/Taiwan.TopoJSON">
+                Taiwan.TopoJSON
+              </a>{" "}
+              轉製）。 海外採用{" "}
+              <a href="https://www.naturalearthdata.com/">Natural Earth</a>{" "}
+              國界與
+              <a href="https://www.geonames.org/">GeoNames</a> 城市資料節錄（
+              <a href="https://creativecommons.org/licenses/by/4.0/">
+                CC BY 4.0
+              </a>
+              ）。
             </p>
             <p>
               地圖使用 OpenStreetMap，載入圖磚會透露 IP

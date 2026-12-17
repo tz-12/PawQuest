@@ -44,6 +44,11 @@ for (const f of [
   "LICENSE",
   "tools/export.py",
   "tools/plan.mjs",
+  "tools/regions.py",
+  "src/Regions.tsx",
+  "public/towns.json",
+  "public/countries.json",
+  "public/cities.json",
   "tools/publish.mjs",
   "tests/check.mjs",
   "tests/eval.py",
@@ -65,6 +70,9 @@ for (const f of [
   "index.html",
   "dog.onnx",
   "trail.svg",
+  "towns.json",
+  "countries.json",
+  "cities.json",
 
   ...readdirSync("dist/assets")
     .filter(

@@ -107,7 +107,13 @@ export function Atlas({ rows, point, change, edit }: Props) {
     </>
   );
 }
-type Place = { lat: number; lng: number; label: string; area: string };
+type Place = {
+  lat: number;
+  lng: number;
+  label: string;
+  area: string;
+  city?: Point["city"];
+};
 type Feature = {
   properties?: Record<string, string>;
   geometry?: { coordinates?: number[] };
@@ -220,8 +226,24 @@ async function findPlaces(query: string, signal: AbortSignal) {
           .join(" · ")
       : [types[p.osm_value], area].filter(Boolean).join(" ｜ ");
     const key = [label, lat.toFixed(4), lng.toFixed(4)].join("/");
+    const countryCode = p.countrycode?.toUpperCase();
+    const cityName =
+      p.city || (["city", "town"].includes(p.osm_value) ? p.name : "");
+    const city =
+      countryCode &&
+      /^[A-Z]{2}$/.test(countryCode) &&
+      countryCode !== "TW" &&
+      cityName
+        ? { countryCode, name: cityName }
+        : undefined;
     if (!unique.has(key))
-      unique.set(key, { label: label.slice(0, 100), lat, lng, area: info });
+      unique.set(key, {
+        label: label.slice(0, 100),
+        lat,
+        lng,
+        area: info,
+        city,
+      });
   }
   const list = [...unique.values()].slice(0, 6);
   if (cache.size >= 30) cache.delete(cache.keys().next().value!);
@@ -286,6 +308,7 @@ export function Coordinates({
     b: string,
     v = label,
     s: Point["source"] = "manual",
+    city?: Point["city"],
   ) {
     clearSearch();
     A(a);
@@ -293,7 +316,7 @@ export function Coordinates({
     C(v);
     S(s);
     if (a.trim() && b.trim() && valid(+a, +b))
-      update({ lat: +a, lng: +b, label: v.trim(), source: s });
+      update({ lat: +a, lng: +b, label: v.trim(), source: s, city });
     else update(undefined, v.trim() || undefined);
   }
   return (
@@ -313,7 +336,9 @@ export function Coordinates({
           autoComplete="off"
           placeholder="地名或完整地址"
           value={label}
-          onChange={(e) => change(lat, lng, e.target.value, source)}
+          onChange={(e) =>
+            change(lat, lng, e.target.value, source, initial?.city)
+          }
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.nativeEvent.isComposing) {
               e.preventDefault();
@@ -348,7 +373,9 @@ export function Coordinates({
           <button
             type="button"
             key={[r.lat, r.lng, r.label].join(":")}
-            onClick={() => change(String(r.lat), String(r.lng), r.label)}
+            onClick={() =>
+              change(String(r.lat), String(r.lng), r.label, "manual", r.city)
+            }
           >
             <MapPin aria-hidden="true" />
             <span>

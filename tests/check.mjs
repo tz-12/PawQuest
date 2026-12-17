@@ -315,14 +315,17 @@ try {
   await p.locator(".pin").click();
   await p.locator(".leaflet-popup button").click();
   await click("進階設定 · 經緯度");
-  await lat.fill("24");
-  await lng.fill("120");
+  await lat.fill("35.6812");
+  await lng.fill("139.7671");
   await click("確認位置並儲存");
   await visible("已儲存至我的圖鑑");
   await click("探索地圖");
-  await visible("24.0, 120.0");
+  await visible("日本 · 東京");
+  await visible("含推估");
+  await width();
   await p.locator(".filters select").selectOption("beagle");
   await visible("已定位 0 筆");
+  assert.equal(await p.locator(".region-line").count(), 0);
   await p.locator(".filters select").selectOption("Taiwan_dog");
   await visible("已定位 1 筆");
   await p.locator("input[type=date]").first().fill("2026-10-12");
@@ -356,6 +359,7 @@ try {
   await visible("已儲存至我的圖鑑");
   await click("探索地圖");
   await visible("已定位 1 筆");
+  await visible("臺北市 · 信義區");
   await p.locator(".pin").click();
   await p.locator(".leaflet-popup button").filter({ hasText: address }).click();
   assert.equal(await place.inputValue(), address);

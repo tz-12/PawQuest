@@ -5,6 +5,7 @@ export type Point = {
   lng: number;
   label: string;
   source: "manual" | "exif";
+  city?: { countryCode: string; name: string };
 };
 export type Box = { raw: string; score: number; rect: number[]; breed: string };
 export type RecordItem = {
@@ -1095,18 +1096,11 @@ export function progress(rows: RecordItem[]) {
       .filter((d) => trackable.includes(d)),
   );
   const located = rows.filter((r) => r.point);
-  const grid = new Map<string, number>();
-  for (const { point: p } of located) {
-    const key = [p!.lat, p!.lng]
-      .map((n) => (Math.floor(n * 10) / 10).toFixed(1))
-      .join(", ");
-    grid.set(key, (grid.get(key) || 0) + 1);
-  }
   const tasks: [string, string, number, number][] = [
     ["初次相遇", "收藏第一張照片", rows.length, 1],
     ["犬種達人", "發現 5 種圖鑑犬種", found.size, 5],
     ["寶島足跡", "收藏台灣犬", Number(found.has("Taiwan_dog")), 1],
     ["旅行筆記", "記錄 3 張有位置的照片", located.length, 3],
   ];
-  return { found, located, grid: [...grid].sort((a, b) => b[1] - a[1]), tasks };
+  return { found, located, tasks };
 }

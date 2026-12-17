@@ -263,6 +263,32 @@ dialog {
   background: #fcf1ce;
   color: #b27a15;
 }
+.region-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  justify-content: space-between;
+}
+.region-line strong {
+  overflow-wrap: anywhere;
+}
+.region-line span {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.region-line small {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: #eff5ea;
+  color: var(--green);
+  font-size: 12px;
+}
+.regions > small {
+  display: block;
+  margin-top: 10px;
+}
 progress {
   display: block;
   width: 100%;
