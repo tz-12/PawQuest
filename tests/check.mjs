@@ -1,0 +1,185 @@
+import { readFileSync, existsSync } from "node:fs";
+import { chromium } from "playwright";
+import { preview } from "vite";
+import assert from "node:assert/strict";
+import piexif from "piexifjs";
+const server = process.argv[2]
+  ? null
+  : await preview({
+      preview: { host: "127.0.0.1", port: 4173, strictPort: true },
+    });
+const browser = await chromium.launch({ channel: "chrome", headless: true });
+try {
+  const p = await browser.newPage({ viewport: { width: 1366, height: 900 } });
+  p.on("pageerror", (e) => console.error(e));
+  p.on("console", (m) => {
+    if (m.type() === "error") console.log(m.text().slice(0, 300));
+  });
+  p.setDefaultTimeout(server ? 15000 : 60000);
+  if (server)
+    await p.route("https://tile.openstreetmap.org/**", (r) =>
+      r.fulfill({ status: 204 }),
+    );
+  const click = (text) => p.getByText(text, { exact: true }).first().click();
+  const visible = (text) =>
+    p.getByText(text, { exact: false }).first().waitFor();
+  const width = async () =>
+    assert(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      "overflow " + (await p.locator("h1").first().innerText()),
+    );
+  await p.goto(process.argv[2] || "http://127.0.0.1:4173/");
+  await visible("開始辨識");
+  assert.equal(await p.locator(".hero").getByText("黃金獵犬").count(), 0);
+  assert.equal(await p.locator(".illustration").count(), 4);
+  await p.waitForLoadState("networkidle");
+  await width();
+  await p.setViewportSize({ width: 320, height: 720 });
+  await width();
+  await p.setViewportSize({ width: 1366, height: 900 });
+  await p.screenshot({ path: ".test-wide.jpg" });
+  await p.setViewportSize({ width: 375, height: 812 });
+  await p.screenshot({ path: ".test-phone.jpg" });
+  for (const title of [
+    "犬種百科",
+    "我的圖鑑",
+    "探索地圖",
+    "成就任務",
+    "AI 辨識",
+  ]) {
+    await click(title);
+    await width();
+  }
+  const upload = (f) => p.locator("input[type=file]").first().setInputFiles(f);
+  await upload({
+    name: "bad.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from("bad"),
+  });
+  await visible("僅支援");
+  await upload({
+    name: "corrupt.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from([255, 216, 255]),
+  });
+  await visible("照片無法解碼");
+  const blank = await p.evaluate(() =>
+    document.createElement("canvas").toDataURL(),
+  );
+  await upload({
+    name: "blank.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(blank.split(",")[1], "base64"),
+  });
+  await visible("沒有可用的犬種預測");
+  await p.locator("form .map").click({ position: { x: 150, y: 115 } });
+  await visible("手動設定位置");
+  await click("移除位置");
+  await visible("尚未設定拍攝位置");
+  const sample = process.env.PAWQUEST_SAMPLE || ".test-assets/sample.png";
+  const hasSample = existsSync(sample);
+  const jpg = await p.evaluate(
+    async (source) => {
+      const img = new Image();
+      img.src = source;
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = img.width;
+      c.height = img.height;
+      c.getContext("2d").drawImage(img, 0, 0);
+      return c.toDataURL("image/jpeg");
+    },
+    hasSample
+      ? "data:image/png;base64," + readFileSync(sample).toString("base64")
+      : blank,
+  );
+  const data = piexif.insert(
+    piexif.dump({
+      GPS: {
+        1: "S",
+        2: [
+          [23, 1],
+          [30, 1],
+          [0, 1],
+        ],
+        3: "W",
+        4: [
+          [121, 1],
+          [15, 1],
+          [0, 1],
+        ],
+      },
+      Exif: { 36867: "2026:10:11 12:00:00" },
+    }),
+    jpg,
+  );
+  const t = Date.now();
+  await upload({
+    name: "gps.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from(data.split(",")[1], "base64"),
+  });
+  await visible("確認辨識結果");
+  console.log(
+    "ms",
+    Date.now() - t,
+    await p.locator("form section b").allInnerTexts(),
+  );
+  await width();
+  if (hasSample) assert((await p.locator(".box").count()) > 0);
+  await visible("已讀取 EXIF");
+  const lat = p.getByLabel("緯度"),
+    lng = p.getByLabel("經度");
+  assert.equal(await lat.inputValue(), "-23.5");
+  assert.equal(await lng.inputValue(), "-121.25");
+  await visible("拍攝日期 2026-10-11");
+  await p.getByLabel("確認犬種").first().selectOption("Taiwan_dog");
+  await click("＋ 補登一隻");
+  await p.getByLabel("確認犬種").last().selectOption("Taiwan_dog");
+  await click("確認位置並儲存");
+  await visible("已儲存至我的圖鑑");
+  await p.reload();
+  await visible("圖鑑進度 · 8%");
+  await click("探索地圖");
+  await visible("已定位 1 筆");
+  await p.locator(".pin").click();
+  await p.locator(".leaflet-popup button").click();
+  await lat.fill("24");
+  await lng.fill("120");
+  await click("確認位置並儲存");
+  await visible("已儲存至我的圖鑑");
+  await click("探索地圖");
+  await visible("24.0, 120.0");
+  await p.locator(".filters select").selectOption("beagle");
+  await visible("已定位 0 筆");
+  await p.locator(".filters select").selectOption("Taiwan_dog");
+  await visible("已定位 1 筆");
+  await p.locator("input[type=date]").first().fill("2026-10-12");
+  await visible("已定位 0 筆");
+  await click("清除篩選");
+  await visible("已定位 1 筆");
+  await click("查看與編輯 →");
+  await click("移除位置");
+  await click("不含位置儲存");
+  await visible("已儲存至我的圖鑑");
+  await click("探索地圖");
+  await visible("未設定 1 筆");
+  await click("查看與編輯 →");
+  assert.equal(await lat.inputValue(), "");
+  assert(
+    !piexif.load(await p.locator(".photo img").getAttribute("src")).GPS[2],
+  );
+  p.on("dialog", (d) => d.accept());
+  await click("刪除");
+  await visible("已刪除收藏");
+  await click("犬種百科");
+  await p.locator(".card").first().click();
+  await p.getByLabel("選擇比較犬種").selectOption("Taiwan_dog");
+  await visible("外觀比較");
+  console.log("PASS");
+} finally {
+  await browser.close();
+  await server?.close();
+}
